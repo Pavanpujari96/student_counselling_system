@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Manage Student Marks</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+  <header class="main-header">
+    <div class="container">
+      <div class="header-content">
+        <h1>Admin Dashboard</h1>
+        <nav>
+          <a href="admin.html" class="btn btn-secondary">Back to Dashboard</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Manage Student Marks</h2>
+      
+      <div class="form-group">
+        <label for="studentSelect">Select Student:</label>
+        <select id="studentSelect" class="form-control">
+          <option value="">-- Select Student --</option>
+        </select>
+      </div>
+
+      <div id="studentInfo" class="card" style="display: none; margin-top: 20px;">
+        <h3>Student Information</h3>
+        <p>Name: <span id="studentName">-</span></p>
+        <p>USN: <span id="studentRollNo">-</span></p>
+        <p>Department: <span id="studentDept">-</span></p>
+        <p>Semester: <span id="studentSem">-</span></p>
+      </div>
+
+      <div id="marksForm" style="display: none; margin-top: 20px;">
+        <h3>Add/Update Marks</h3>
+        <div class="form-group">
+          <label for="subjectSelect">Subject:</label>
+          <select id="subjectSelect" class="form-control">
+            <option value="">-- Select Subject --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="facultySelect">Faculty:</label>
+          <select id="facultySelect" class="form-control">
+            <option value="">-- Select Faculty --</option>
+          </select>
+        </div>
+        
+        <div class="form-inline" style="margin-top: 8px;">
+          <div class="form-group">
+            <input type="text" id="newSubjectId" class="form-control" placeholder="Subject ID (e.g., math)">
+          </div>
+          <div class="form-group">
+            <input type="text" id="newSubjectName" class="form-control" placeholder="Subject Name (e.g., Mathematics)">
+          </div>
+          <button type="button" id="addSubjectBtn" class="btn">Add Subject</button>
+        </div>
+        
+        <div class="form-inline">
+          <div class="form-group">
+            <label for="cie1">CIE 1 (Max 40):</label>
+            <input type="number" id="cie1" min="0" max="40" step="0.1" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="cie2">CIE 2 (Max 40):</label>
+            <input type="number" id="cie2" min="0" max="40" step="0.1" class="form-control">
+          </div>
+        </div>
+        
+        <div class="form-group" style="margin-top: 15px;">
+          <button id="saveMarksBtn" class="btn">Save Marks</button>
+          <span id="saveStatus" class="muted" style="margin-left: 10px;"></span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 20px;">
+        <h3>Current Marks</h3>
+        <div class="table-responsive">
+          <table class="marks-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>CIE 1</th>
+                <th>CIE 2</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="marksTableBody">
+              <!-- Marks will be populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // DOM Elements
+      const studentSelect = document.getElementById('studentSelect');
+      const studentInfo = document.getElementById('studentInfo');
+      const marksForm = document.getElementById('marksForm');
+      const subjectSelect = document.getElementById('subjectSelect');
+      const facultySelect = document.getElementById('facultySelect');
+      const marksTableBody = document.getElementById('marksTableBody');
+      let currentStudentId = null;
+      let subjects = [];
+      let students = [];
+      let facultiesByDept = {};
+
+      // In-memory demo data
+      let marksData = {}; // { [studentId]: [{ _id, subjectId, cie1, cie2 }] }
+
+      // Demo: load 5 students
+      function fetchStudents() {
+        students = [
+          { _id: '2BA23IS069', name: 'Rahul Narayanappa Bisanalli', rollNumber: '2BA23IS069', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS070', name: 'Rakesh Nironi', rollNumber: '2BA23IS070', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS071', name: 'Rakshita Ramachandra Tirakarnnavar', rollNumber: '2BA23IS071', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS072', name: 'Ramkumar Suresh Bhuin', rollNumber: '2BA23IS072', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS073', name: 'Ranjita Benakatti', rollNumber: '2BA23IS073', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS074', name: 'Rohan M C', rollNumber: '2BA23IS074', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS076', name: 'Roopa Sanjay Jedar', rollNumber: '2BA23IS076', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS077', name: 'Sahana M Pujar', rollNumber: '2BA23IS077', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS078', name: 'Sahana S Kalhol', rollNumber: '2BA23IS078', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS079', name: 'Sakshi Prabhulhing Savalagi', rollNumber: '2BA23IS079', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS080', name: 'Samarth', rollNumber: '2BA23IS080', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS081', name: 'Samarth Shankar Kagwad', rollNumber: '2BA23IS081', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS083', name: 'Sangam Gaddi', rollNumber: '2BA23IS083', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS085', name: 'Savitri Goudappa Biradar', rollNumber: '2BA23IS085', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS086', name: 'Shaila Ramappa Hebasur', rollNumber: '2BA23IS086', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS087', name: 'Shivaprasad Reddy S S', rollNumber: '2BA23IS087', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS088', name: 'Shreya Suresh Fakirapu', rollNumber: '2BA23IS088', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS089', name: 'Shrilaxmi Veeranna Gondi', rollNumber: '2BA23IS089', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS091', name: 'Sneha Chandrashekhar Yaligar', rollNumber: '2BA23IS091', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS092', name: 'Soham Patil', rollNumber: '2BA23IS092', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS093', name: 'Soujanya Jangamsshetti', rollNumber: '2BA23IS093', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS094', name: 'Soujanya K Mohare', rollNumber: '2BA23IS094', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS095', name: 'Soumya Mallappa Tiparaddi', rollNumber: '2BA23IS095', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS096', name: 'Spoorthi Shankrannand Sambrani', rollNumber: '2BA23IS096', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS097', name: 'Srijan K Patgar', rollNumber: '2BA23IS097', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS098', name: 'Srushti Ashok Teli', rollNumber: '2BA23IS098', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS099', name: 'Srushti Ganesh Nara', rollNumber: '2BA23IS099', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS100', name: 'Srusti R Kulkarni', rollNumber: '2BA23IS100', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS102', name: 'Subhodaya Kulkarni', rollNumber: '2BA23IS102', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS103', name: 'Sudeep Ramesh Rathod', rollNumber: '2BA23IS103', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS104', name: 'Sudeep Sanjeev Badamnavar', rollNumber: '2BA23IS104', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS105', name: 'Sujal Bevanur', rollNumber: '2BA23IS105', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS106', name: 'Sujay Sameer Joshi', rollNumber: '2BA23IS106', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS108', name: 'Swayam Andanayya Hiremath', rollNumber: '2BA23IS108', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS109', name: 'Tanish Keshav Kunthe', rollNumber: '2BA23IS109', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS111', name: 'Triveni Shekharappa Kalavagol', rollNumber: '2BA23IS111', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS112', name: 'Trupti D Konnur', rollNumber: '2BA23IS112', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS113', name: 'Tushar Hiremath', rollNumber: '2BA23IS113', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS114', name: 'Vaishnavi Ramesh Sunagar', rollNumber: '2BA23IS114', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS115', name: 'Vandana Kadalagi', rollNumber: '2BA23IS115', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS116', name: 'Vanita Laksman Rathod', rollNumber: '2BA23IS116', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS118', name: 'Vijayalaxmi Basavaraj Maled', rollNumber: '2BA23IS118', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS119', name: 'Vijayalaxmi Shanmukh Sanapeti', rollNumber: '2BA23IS119', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS120', name: 'Vikas Subhas Kannur', rollNumber: '2BA23IS120', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS121', name: 'Vikas V Totad', rollNumber: '2BA23IS121', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS123', name: 'Vinayak Shivanand Killedar', rollNumber: '2BA23IS123', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS124', name: 'Vinayakagouda S Patil', rollNumber: '2BA23IS124', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS125', name: 'Vishwanath Shivappa Bhajantri', rollNumber: '2BA23IS125', department: 'ISE', semester: '5' },
+          { _id: '2BA23IS126', name: 'Kangoni Mayuri Sunil', rollNumber: '2BA23IS126', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS400', name: 'Aishwarya Aravind Bhandarakavate', rollNumber: '2BA24IS400', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS401', name: 'Aishwarya Sangam', rollNumber: '2BA24IS401', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS402', name: 'Bhumika Ramesh Kamble', rollNumber: '2BA24IS402', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS403', name: 'Darshan Umesh Tungal', rollNumber: '2BA24IS403', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS404', name: 'Kavya Rachayya Hiremath', rollNumber: '2BA24IS404', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS405', name: 'Mahaling Ashok Bangari', rollNumber: '2BA24IS405', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS406', name: 'Nagappa Raju Gongadi', rollNumber: '2BA24IS406', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS407', name: 'Prajwal Joshi', rollNumber: '2BA24IS407', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS408', name: 'Preetam Rajaram Joshi', rollNumber: '2BA24IS408', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS409', name: 'Rahul Sunil Lokare', rollNumber: '2BA24IS409', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS410', name: 'Shrinivas Vaidya', rollNumber: '2BA24IS410', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS411', name: 'Susmita Vinaya Kambi', rollNumber: '2BA24IS411', department: 'ISE', semester: '5' },
+          { _id: '2BA24IS412', name: 'Vaibhav Raghavendra Kulkarni', rollNumber: '2BA24IS412', department: 'ISE', semester: '5' }
+        ];
+
+        studentSelect.innerHTML = '<option value="">-- Select Student --</option>';
+        students.forEach(student => {
+          const option = document.createElement('option');
+          option.value = student._id;
+          option.textContent = `${student.name} (${student.rollNumber})`;
+          studentSelect.appendChild(option);
+        });
+      }
+
+      // Demo subjects and populate dropdown
+      function fetchSubjects() {
+        subjects = [
+          { _id: 'AI', name: 'Introduction to AI' },
+          { _id: 'SE', name: 'Software Engineering' },
+          { _id: 'WP', name: 'Web programming' },
+          { _id: 'OE', name: 'Open Elective' },
+          { _id: 'DBMS', name: 'DataBase Management System' },
+          { _id: 'ADA', name: 'Analysis and Design Algorithms' },
+          { _id: 'DMS', name: 'Discrete Mathematical Structures' },
+          { _id: 'CN', name: 'Computer Networks' }
+        ];
+
+        renderSubjectOptions();
+        // Demo faculties per department
+        facultiesByDept = {
+          CSE: [
+            { id: 'cse-f01', name: 'Dr. Neha Rao' },
+            { id: 'cse-f02', name: 'Prof. Manoj Kulkarni' },
+            { id: 'cse-f03', name: 'Ms. Priya Sinha' }
+          ],
+          ECE: [
+            { id: 'ece-f01', name: 'Dr. Karthik Iyer' },
+            { id: 'ece-f02', name: 'Prof. Shreya Desai' }
+          ],
+          ME: [
+            { id: 'me-f01', name: 'Dr. Anil Patil' },
+            { id: 'me-f02', name: 'Mr. Suresh Babu' }
+          ],
+          EE: [
+            { id: 'ee-f01', name: 'Dr. Ritu Singh' },
+            { id: 'ee-f02', name: 'Mr. Alok Mishra' }
+          ],
+          DEFAULT: [
+            { id: 'gen-f01', name: 'PKD' },
+            { id: 'gen-f02', name: 'Sheetal P' },
+            { id: 'gen-f03', name: 'Parimala ' },
+            { id: 'gen-f04', name: 'Chetana S' },
+            { id: 'gen-f05', name: 'Siddu S' },
+            { id: 'gen-f06', name: 'Sandeep K' }
+          ]
+        };
+      }
+
+      function renderSubjectOptions() {
+        subjectSelect.innerHTML = '<option value="">-- Select Subject --</option>';
+        subjects.forEach(subject => {
+          const option = document.createElement('option');
+          option.value = subject._id;
+          option.textContent = subject.name;
+          subjectSelect.appendChild(option);
+        });
+      }
+
+      function renderFacultyOptions(dept) {
+        const list = facultiesByDept[dept] || facultiesByDept.DEFAULT || [];
+        facultySelect.innerHTML = '<option value="">-- Select Faculty --</option>';
+        list.forEach(f => {
+          const option = document.createElement('option');
+          option.value = f.id;
+          option.textContent = f.name;
+          facultySelect.appendChild(option);
+        });
+      }
+
+      // Load student data when selected
+      studentSelect.addEventListener('change', function() {
+        const studentId = this.value;
+        currentStudentId = studentId;
+        
+        if (!studentId) {
+          studentInfo.style.display = 'none';
+          marksForm.style.display = 'none';
+          marksTableBody.innerHTML = '';
+          facultySelect.innerHTML = '<option value="">-- Select Faculty --</option>';
+          return;
+        }
+        
+        // Find the selected student (demo)
+        const student = students.find(s => s._id === studentId);
+        if (student) {
+          // Update student info
+          document.getElementById('studentName').textContent = student.name;
+          document.getElementById('studentRollNo').textContent = student.rollNumber || '-';
+          document.getElementById('studentDept').textContent = student.department || '-';
+          document.getElementById('studentSem').textContent = student.semester || '-';
+          studentInfo.style.display = 'block';
+          marksForm.style.display = 'block';
+          // Populate faculty based on department
+          renderFacultyOptions(student.department);
+          
+          // Load student's marks (demo)
+          fetchStudentMarks(studentId);
+        }
+      });
+
+      // Fetch and display student's marks (demo)
+      function fetchStudentMarks(studentId) {
+        const list = marksData[studentId] || [];
+        updateMarksTable(list);
+      }
+
+      // Update marks table
+      function updateMarksTable(marks) {
+        marksTableBody.innerHTML = '';
+        
+        if (!marks || marks.length === 0) {
+          const row = document.createElement('tr');
+          row.innerHTML = '<td colspan="5" class="text-center">No marks recorded yet</td>';
+          marksTableBody.appendChild(row);
+          return;
+        }
+
+        marks.forEach(mark => {
+          const subject = subjects.find(s => s._id === mark.subjectId) || { name: mark.subjectId };
+          const c1 = parseFloat(mark.cie1) || 0;
+          const c2 = parseFloat(mark.cie2) || 0;
+          const eligible = (c1 >= 20 && c2 >= 20);
+          console.debug('CIE eligibility check', { subject: subject.name, c1, c2, eligible });
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${subject.name}</td>
+            <td>${c1 || '-'}</td>
+            <td>${c2 || '-'}</td>
+            <td><span class="status-badge ${eligible ? 'status-eligible' : 'status-not-eligible'}">
+              ${eligible ? 'Eligible' : 'Not Eligible'}
+            </span></td>
+            <td>
+              <button class="btn btn-small edit-mark" data-id="${mark._id}">Edit</button>
+              <button class="btn btn-small btn-secondary delete-mark" data-id="${mark._id}">Delete</button>
+            </td>
+          `;
+          marksTableBody.appendChild(row);
+        });
+
+        // Add event listeners to edit/delete buttons
+        document.querySelectorAll('.edit-mark').forEach(btn => {
+          btn.addEventListener('click', function() {
+            const markId = this.getAttribute('data-id');
+            // Find the mark and populate the form
+            const mark = marks.find(m => m._id === markId);
+            if (mark) {
+              subjectSelect.value = mark.subjectId;
+              document.getElementById('cie1').value = mark.cie1 || '';
+              document.getElementById('cie2').value = mark.cie2 || '';
+              // Scroll to form
+              document.getElementById('marksForm').scrollIntoView({ behavior: 'smooth' });
+            }
+          });
+        });
+
+        document.querySelectorAll('.delete-mark').forEach(btn => {
+          btn.addEventListener('click', function() {
+            if (confirm('Are you sure you want to delete this mark entry?')) {
+              const markId = this.getAttribute('data-id');
+              deleteMark(markId);
+            }
+          });
+        });
+      }
+
+      // Save marks (demo)
+      document.getElementById('saveMarksBtn').addEventListener('click', function() {
+        if (!currentStudentId) return;
+        
+        const subjectId = subjectSelect.value;
+        const cie1 = parseFloat(document.getElementById('cie1').value) || 0;
+        const cie2 = parseFloat(document.getElementById('cie2').value) || 0;
+        
+        if (!subjectId) {
+          alert('Please select a subject');
+          return;
+        }
+
+        const saveBtn = this;
+        const statusEl = document.getElementById('saveStatus');
+        saveBtn.disabled = true;
+        statusEl.textContent = 'Saving...';
+        
+        // Demo: upsert into marksData
+        const list = marksData[currentStudentId] || [];
+        const existing = list.find(m => m.subjectId === subjectId);
+        if (existing) {
+          existing.cie1 = cie1;
+          existing.cie2 = cie2;
+        } else {
+          list.push({ _id: `${currentStudentId}-${subjectId}`, subjectId, cie1, cie2 });
+        }
+        marksData[currentStudentId] = list;
+
+        statusEl.textContent = 'Marks saved (demo)';
+        fetchStudentMarks(currentStudentId);
+        subjectSelect.value = '';
+        document.getElementById('cie1').value = '';
+        document.getElementById('cie2').value = '';
+
+        saveBtn.disabled = false;
+        setTimeout(() => { statusEl.textContent = ''; }, 1500);
+      });
+
+      // Delete mark (demo)
+      function deleteMark(markId) {
+        if (!markId || !currentStudentId) return;
+        const list = marksData[currentStudentId] || [];
+        const updated = list.filter(m => m._id !== markId);
+        marksData[currentStudentId] = updated;
+        fetchStudentMarks(currentStudentId);
+      }
+
+      // Add subject (demo)
+      document.getElementById('addSubjectBtn').addEventListener('click', function() {
+        const id = (document.getElementById('newSubjectId').value || '').trim();
+        const name = (document.getElementById('newSubjectName').value || '').trim();
+        if (!id || !name) { alert('Enter Subject ID and Name'); return; }
+        if (subjects.some(s => s._id === id)) { alert('Subject ID already exists'); return; }
+        subjects.push({ _id: id, name });
+        renderSubjectOptions();
+        document.getElementById('newSubjectId').value = '';
+        document.getElementById('newSubjectName').value = '';
+      });
+
+      // Initialize
+      fetchStudents();
+      fetchSubjects();
+    });
+  </script>
+</body>
+</html>

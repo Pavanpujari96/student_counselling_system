@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - SCS</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="container">
+    <h2>Dashboard</h2>
+    <div id="userInfo" class="card"></div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Update Activity Points (0-100)</h3>
+        <form id="activityForm" class="form-inline">
+          <input type="number" id="activityPoints" min="0" max="100" required>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Update GPA for Semester</h3>
+        <form id="gpaForm" class="form-inline">
+          <input type="number" id="gpaSemester" min="1" max="8" placeholder="Semester" required>
+          <input type="number" id="gpaValue" step="0.1" min="0" max="10" placeholder="GPA" required>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Semester Report (1 - 8)</h3>
+      <div id="semesterReport"></div>
+      <div class="form-inline" style="margin-top:10px; gap:8px; align-items:center;">
+        <label for="reportMaxSem" class="muted">Until Semester:</label>
+        <input type="number" id="reportMaxSem" class="form-control" min="1" max="8" value="8" style="width:80px;">
+        <button id="generateReportBtn" class="btn">Generate Report</button>
+        <span class="muted" id="reportNote" style="margin-left:10px;">Choose the last semester to include and click Generate.</span>
+      </div>
+      <div class="form-inline" style="margin-top:10px; gap:8px; align-items:center;">
+        <input type="number" id="gpaCardSemester" class="form-control" min="1" max="8" placeholder="Semester" style="width:100px;">
+        <input type="file" id="gpaCardFile" accept=".pdf,.jpg,.jpeg,.png">
+        <button id="gpaCardUploadBtn" class="btn" type="button">Upload Marks Card</button>
+        <span class="muted" id="gpaCardStatus" style="margin-left:8px;"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Book Counselling Session</h3>
+      <form id="sessionForm" class="form-inline">
+        <input type="datetime-local" id="sessionDatetime" required>
+        <input type="text" id="sessionDescription" placeholder="Short description (e.g., Midterm stress)" required>
+        <button class="btn" type="submit">Book</button>
+      </form>
+      <div id="sessionsList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Submit Feedback for a Session</h3>
+      <form id="feedbackForm" class="form-inline">
+        <input type="text" id="sessionId" placeholder="Session ID" required>
+        <input type="text" id="feedbackText" placeholder="Your feedback" required>
+        <button class="btn" type="submit">Submit</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Admin Tools</h3>
+      <a class="btn" href="admin-marks.html">Manage Student Marks</a>
+    </div>
+
+    <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+  </div>
+  <script src="./js/dashboard.js"></script>
+</body>
+</html>

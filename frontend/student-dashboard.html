@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard - CIE Marks</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+  <header class="main-header">
+    <div class="container">
+      <div class="header-content">
+        <h1>Student Dashboard</h1>
+        <nav>
+          <a href="#" class="btn btn-secondary" id="logoutBtn">Logout</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>Welcome, <span id="studentName">Student</span></h2>
+      <p>Roll Number: <span id="rollNumber">-</span></p>
+      <p>Department: <span id="department">-</span></p>
+      <p>Semester: <span id="semester">-</span></p>
+    </div>
+
+    <div class="card">
+      <h2>CIE Marks</h2>
+      <div class="table-responsive">
+        <table class="marks-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>CIE 1</th>
+              <th>CIE 2</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="marksTableBody">
+            <!-- Marks will be populated by JavaScript -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Check if user is logged in
+      const userData = JSON.parse(localStorage.getItem('user'));
+      if (!userData || userData.role !== 'student') {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      // Populate student info
+      document.getElementById('studentName').textContent = userData.name;
+      document.getElementById('rollNumber').textContent = userData.rollNumber || '-';
+      document.getElementById('department').textContent = userData.department || '-';
+      document.getElementById('semester').textContent = userData.semester || '-';
+
+      // Fetch and display CIE marks
+      fetch('/api/student/marks', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          const tbody = document.getElementById('marksTableBody');
+          tbody.innerHTML = '';
+          
+          data.marks.forEach(subject => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td>${subject.name}</td>
+              <td>${subject.cie1 || '-'}</td>
+              <td>${subject.cie2 || '-'}</td>
+              <td><span class="status-badge ${subject.eligible ? 'status-eligible' : 'status-not-eligible'}">
+                ${subject.eligible ? 'Eligible' : 'Not Eligible'}
+              </span></td>
+            `;
+            tbody.appendChild(row);
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching marks:', error);
+        alert('Failed to load marks. Please try again.');
+      });
+
+      // Logout handler
+      document.getElementById('logoutBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = 'login.html';
+      });
+    });
+  </script>
+</body>
+</html>
